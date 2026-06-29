@@ -1,197 +1,184 @@
 "use client";
 
-// The rendered investor briefing — the payoff screen. Styled as a premium
-// one-page financial document: white card, small-caps section headers,
-// bold metrics, amber risks, green-tinted verdict. Print-friendly via the
-// `print-area` class targeted by globals.css @media print.
+// The rendered investor briefing — the payoff screen. A premium one-page
+// document: dark header, small-caps section labels, monospaced metrics, amber
+// risks, green-tinted verdict. Print-friendly via the `print-area` class
+// targeted by globals.css @media print.
 
-import { Printer, Share2, AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { Printer, Share2 } from "lucide-react";
 import type { BriefingOutput } from "@/lib/types";
 import { MetricChip } from "@/components/metric-chip";
 import { RiskBadge } from "@/components/risk-badge";
+import { ShareToast } from "@/components/share-toast";
+
+const MODEL = "claude-sonnet-4-6";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
+    <h2 className="mb-2 text-[9px] font-semibold uppercase tracking-[0.1em] text-text-muted">
       {children}
     </h2>
   );
 }
 
-function Pill({ children }: { children: React.ReactNode }) {
+function MetaPill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+    <span className="rounded-[5px] border border-white/10 bg-white/[0.06] px-2 py-1 text-[9px] text-[#aab4d4]">
       {children}
     </span>
   );
 }
 
-export function BriefingCard({
-  briefing,
-  processingTimeMs,
-}: {
-  briefing: BriefingOutput;
-  processingTimeMs?: number;
-}) {
-  const { company, snapshot, market, risks, verdict, meta } = briefing;
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function BriefingCard({ briefing }: { briefing: BriefingOutput }) {
+  const { company, snapshot, risks, verdict, meta } = briefing;
+  const [showToast, setShowToast] = useState(false);
 
   async function share() {
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${company.name} — briefing`, url });
-      } catch {
-        // user dismissed the share sheet; nothing to do
-      }
-    } else {
-      await navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShowToast(true);
+    } catch {
+      // Clipboard blocked (e.g. insecure context); silently ignore.
     }
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <article className="print-area overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {/* Header */}
-        <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-6">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+    <>
+      <article className="print-area animate-pp-fade-up overflow-hidden rounded-xl border border-border bg-card-bg shadow-[0_1px_3px_rgba(20,30,60,0.05)]">
+        {/* Dark header */}
+        <header className="bg-hero-bg p-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[16px] font-bold text-hero-text">
               {company.name}
             </h1>
-            <p className="mt-1 text-slate-600">{company.tagline}</p>
-            <p className="mt-3 text-xs text-slate-500">
-              Founded: {company.founded} &nbsp;·&nbsp; HQ: {company.headquarters}
-              &nbsp;·&nbsp;{" "}
-              <a
-                href={
-                  company.website?.startsWith("http")
-                    ? company.website
-                    : `https://${company.website}`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-slate-300 hover:text-slate-700"
-              >
-                {company.website}
-              </a>
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
+            <span className="rounded-[5px] bg-[rgba(100,116,240,0.16)] px-[7px] py-[3px] text-[9px] uppercase tracking-[0.08em] text-[#8b97e8]">
               {company.stage}
             </span>
-            <span className="text-xs font-medium text-slate-500">
-              {company.industry}
-            </span>
+          </div>
+          <p className="mt-1.5 mb-3.5 text-[10px] text-hero-muted">
+            {company.tagline}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <MetaPill>Founded {company.founded}</MetaPill>
+            <MetaPill>{company.headquarters}</MetaPill>
+            <MetaPill>{company.industry}</MetaPill>
+            {company.website && <MetaPill>{company.website}</MetaPill>}
           </div>
         </header>
 
-        {/* Snapshot */}
-        <section className="border-b border-slate-100 p-6">
-          <SectionLabel>Snapshot</SectionLabel>
-          <p className="text-sm leading-relaxed text-slate-700">
-            {snapshot.description}
-          </p>
-          {snapshot.keyMetrics.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {snapshot.keyMetrics.map((m, i) => (
-                <MetricChip key={i} label={m.label} value={m.value} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Recent news */}
-        {snapshot.recentNews.length > 0 && (
-          <section className="border-b border-slate-100 p-6">
-            <SectionLabel>Recent News</SectionLabel>
-            <ul className="space-y-2">
-              {snapshot.recentNews.map((n, i) => (
-                <li key={i} className="flex gap-2 text-sm text-slate-700">
-                  <span className="text-slate-300">·</span>
-                  <span className="flex-1">{n.headline}</span>
-                  <span className="shrink-0 text-xs text-slate-400">
-                    {n.date}
-                  </span>
-                </li>
-              ))}
-            </ul>
+        {/* White body */}
+        <div className="p-5">
+          {/* Snapshot */}
+          <section>
+            <SectionLabel>Snapshot</SectionLabel>
+            <p className="text-[11px] leading-[1.6] text-[#3a4159]">
+              {snapshot.description}
+            </p>
           </section>
-        )}
 
-        {/* Market */}
-        <section className="border-b border-slate-100 p-6">
-          <SectionLabel>Market Position</SectionLabel>
-          <p className="text-sm leading-relaxed text-slate-700">
-            {market.position}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">
-              Competitors:
-            </span>
-            {market.competitors.map((c, i) => (
-              <Pill key={i}>{c}</Pill>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-slate-700">
-            <span className="font-semibold">TAM:</span> {market.tam}
-          </p>
-        </section>
+          {/* Key metrics */}
+          {snapshot.keyMetrics.length > 0 && (
+            <section className="mt-5">
+              <SectionLabel>Key Metrics</SectionLabel>
+              <div className="grid grid-cols-3 gap-2.5">
+                {snapshot.keyMetrics.map((m, i) => (
+                  <MetricChip key={i} label={m.label} value={m.value} />
+                ))}
+              </div>
+            </section>
+          )}
 
-        {/* Risks */}
-        <section className="border-b border-slate-100 p-6">
-          <div className="mb-3 flex items-center justify-between">
-            <SectionLabel>Risks</SectionLabel>
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="space-y-2">
-            {risks.map((r, i) => (
-              <RiskBadge key={i} label={r.label} description={r.description} />
-            ))}
-          </div>
-        </section>
+          {/* Recent news */}
+          {snapshot.recentNews.length > 0 && (
+            <section className="mt-5">
+              <SectionLabel>Recent News</SectionLabel>
+              <ul className="space-y-2">
+                {snapshot.recentNews.map((n, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span className="shrink-0 whitespace-nowrap font-mono text-[9px] text-text-muted">
+                      {n.date}
+                    </span>
+                    <span className="text-[11px] leading-[1.45] text-[#3a4159]">
+                      {n.headline}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-        {/* Verdict */}
-        <section className="border-b border-slate-100 bg-emerald-50/60 p-6">
-          <SectionLabel>Verdict</SectionLabel>
-          <p className="text-sm leading-relaxed text-slate-800">
-            {verdict.summary}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-emerald-700">Watch:</span>
-            {verdict.watchMetrics.map((w, i) => (
-              <span
-                key={i}
-                className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800"
-              >
-                {w}
-              </span>
-            ))}
-          </div>
-        </section>
+          {/* Risks */}
+          {risks.length > 0 && (
+            <section className="mt-5">
+              <SectionLabel>Risks</SectionLabel>
+              <div className="space-y-2">
+                {risks.map((r, i) => (
+                  <RiskBadge key={i} label={r.label} description={r.description} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Investor verdict */}
+          <section className="mt-5">
+            <SectionLabel>Investor Verdict</SectionLabel>
+            <div className="rounded-lg border border-verdict-border bg-verdict-bg px-3.5 py-3.5">
+              <p className="mb-2.5 text-[11px] leading-[1.6] text-verdict-text">
+                {verdict.summary}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {verdict.watchMetrics.map((w, i) => (
+                  <span
+                    key={i}
+                    className="rounded-full border border-verdict-border bg-card-bg px-[9px] py-1 text-[9px] font-medium text-verdict-green"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
 
         {/* Footer / provenance */}
-        <footer className="flex items-center justify-between gap-4 p-6">
-          <p className="text-xs text-slate-400">
-            {typeof processingTimeMs === "number" &&
-              `Generated in ${(processingTimeMs / 1000).toFixed(1)}s · `}
-            Based on {meta.sourcesConsulted} sources · {meta.confidenceNote}
+        <footer className="flex items-center justify-between gap-4 border-t border-footer-border px-5 py-3">
+          <p className="font-mono text-[9px] text-text-muted">
+            {meta.sourcesConsulted} sources · {MODEL} ·{" "}
+            {formatDate(meta.generatedAt)}
           </p>
           <div className="no-print flex gap-2">
             <button
+              type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              aria-label="Print briefing"
+              className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-card-bg px-[11px] py-1.5 text-[11px] font-medium text-text-secondary transition hover:bg-page-bg hover:text-text-primary"
             >
-              <Printer className="h-3.5 w-3.5" /> Print
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print
             </button>
             <button
+              type="button"
               onClick={share}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              aria-label="Copy share link"
+              className="inline-flex items-center gap-1.5 rounded-[7px] border border-border bg-card-bg px-[11px] py-1.5 text-[11px] font-medium text-text-secondary transition hover:bg-page-bg hover:text-text-primary"
             >
-              <Share2 className="h-3.5 w-3.5" /> Share
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Share
             </button>
           </div>
         </footer>
       </article>
-    </div>
+
+      {showToast && <ShareToast onDone={() => setShowToast(false)} />}
+    </>
   );
 }

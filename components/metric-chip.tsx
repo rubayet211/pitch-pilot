@@ -1,12 +1,13 @@
-// A single key metric (label + value) rendered as a compact stat chip.
+// A single key metric (value + label) rendered as a compact stat cell.
+// Monospaced value reads as a precise figure; tiny uppercase label below.
 
 export function MetricChip({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-      <div className="text-lg font-bold leading-tight text-slate-900">
+    <div className="rounded-lg bg-metric-bg px-3 py-[11px]">
+      <div className="font-mono text-[13px] font-medium leading-tight text-text-primary">
         {value}
       </div>
-      <div className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+      <div className="mt-1 text-[8px] uppercase tracking-[0.06em] text-text-muted">
         {label}
       </div>
     </div>
