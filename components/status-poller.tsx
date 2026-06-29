@@ -86,13 +86,17 @@ export function StatusPoller({
     );
   }
 
-  // FAILED
+  // FAILED — surface the worker's stored cause when present, otherwise fall
+  // back to the common "not enough public data" explanation.
   if (record?.status === "FAILED") {
     return (
       <ErrorState
         companyName={companyName}
         title="Couldn't generate briefing"
-        body="We couldn't find enough public data for this company. Try a larger or better-known company."
+        body={
+          record.errorMessage?.trim() ||
+          "We couldn't find enough public data for this company. Try a larger or better-known company."
+        }
       />
     );
   }

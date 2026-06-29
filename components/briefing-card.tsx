@@ -41,7 +41,7 @@ function formatDate(iso: string): string {
 }
 
 export function BriefingCard({ briefing }: { briefing: BriefingOutput }) {
-  const { company, snapshot, risks, verdict, meta } = briefing;
+  const { company, snapshot, market, risks, verdict, meta } = briefing;
   const [showToast, setShowToast] = useState(false);
 
   async function share() {
@@ -115,6 +115,45 @@ export function BriefingCard({ briefing }: { briefing: BriefingOutput }) {
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {/* Market */}
+          {market && (
+            <section className="mt-5">
+              <SectionLabel>Market</SectionLabel>
+              <p className="text-[11px] leading-[1.6] text-[#3a4159]">
+                {market.position}
+              </p>
+              <dl className="mt-3 space-y-2.5">
+                {market.tam && (
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2.5">
+                    <dt className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.08em] text-text-muted sm:w-[88px]">
+                      TAM
+                    </dt>
+                    <dd className="text-[11px] leading-[1.45] text-[#3a4159]">
+                      {market.tam}
+                    </dd>
+                  </div>
+                )}
+                {market.competitors.length > 0 && (
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2.5">
+                    <dt className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.08em] text-text-muted sm:w-[88px]">
+                      Competitors
+                    </dt>
+                    <dd className="flex flex-wrap gap-1.5">
+                      {market.competitors.map((c, i) => (
+                        <span
+                          key={i}
+                          className="rounded-full border border-border bg-page-bg px-2 py-0.5 text-[9px] font-medium text-text-secondary"
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+              </dl>
             </section>
           )}
 
