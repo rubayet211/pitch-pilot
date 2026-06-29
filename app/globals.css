@@ -5,8 +5,121 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* PitchPilot design tokens. Exact values from the prototype, exposed as
+   Tailwind color utilities (bg-*, text-*, border-*). */
+@theme {
+  --color-hero-bg: #070d1a;
+  --color-input-bg: #0d1528;
+  --color-input-border: #1e2d50;
+  --color-accent: #6474f0;
+  --color-hero-text: #e8ecf4;
+  --color-hero-sub: #7a8aab;
+  --color-hero-muted: #6272a4;
+
+  --color-page-bg: #f4f5fb;
+  --color-card-bg: #ffffff;
+  --color-border: #dee1ec;
+  --color-nav-bg: #ffffff;
+
+  --color-text-primary: #1a2035;
+  --color-text-secondary: #5a6488;
+  --color-text-muted: #9aa3bd;
+
+  --color-risk-bg: #fffbf0;
+  --color-risk-border: #f0dfa8;
+  --color-risk-text: #8a5f08;
+  --color-risk-amber: #d4900b;
+
+  --color-verdict-bg: #f0faf5;
+  --color-verdict-border: #bde4cd;
+  --color-verdict-text: #245c41;
+  --color-verdict-green: #2a7a50;
+
+  --color-metric-bg: #f4f5fb;
+  --color-skeleton-bg: #f4f5fb;
+  --color-footer-border: #eef0f7;
+
+  --color-danger: #e0506a;
+}
+
 body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Animations from the prototype spec. */
+@keyframes pp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pp-progress {
+  0% {
+    width: 35%;
+    margin-left: 0%;
+  }
+  50% {
+    width: 70%;
+    margin-left: 22%;
+  }
+  100% {
+    width: 35%;
+    margin-left: 0%;
+  }
+}
+@keyframes pp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes pp-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes pp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pp-spin {
+  animation: pp-spin 0.7s linear infinite;
+}
+.animate-pp-progress {
+  animation: pp-progress 1.8s ease-in-out infinite;
+}
+.animate-pp-pulse {
+  animation: pp-pulse 1.4s ease-in-out infinite;
+}
+.animate-pp-toast-in {
+  animation: pp-toast-in 0.3s ease;
+}
+.animate-pp-fade-up {
+  animation: pp-fade-up 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pp-spin,
+  .animate-pp-progress,
+  .animate-pp-pulse,
+  .animate-pp-toast-in,
+  .animate-pp-fade-up {
+    animation: none;
+  }
 }
 
 /* Print: collapse the app chrome to a clean one-page document.

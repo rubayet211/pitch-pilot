@@ -1,8 +1,28 @@
-// Result page. A thin server component that hands the requestId to the
-// client-side poller — all the live state lives there.
+// Result page. A server component that resolves the company name (for the tab
+// title and the error-retry path) and hands the requestId to the client-side
+// poller, where all the live state lives.
 
-import Link from "next/link";
+import type { Metadata } from "next";
+import { BriefingNav } from "@/components/briefing-nav";
 import { StatusPoller } from "@/components/status-poller";
+import { getBriefingByRequestId } from "@/lib/dynamodb";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ requestId: string }>;
+}): Promise<Metadata> {
+  const { requestId } = await params;
+  try {
+    const record = await getBriefingByRequestId(requestId);
+    if (record?.companyName) {
+      return { title: `${record.companyName} — PitchPilot` };
+    }
+  } catch {
+    // Fall through to the default title.
+  }
+  return { title: "Briefing — PitchPilot" };
+}
 
 export default async function BriefingPage({
   params,
@@ -10,18 +30,17 @@ export default async function BriefingPage({
   params: Promise<{ requestId: string }>;
 }) {
   const { requestId } = await params;
+  const record = await getBriefingByRequestId(requestId).catch(() => null);
+  const companyName = record?.companyName ?? "";
 
   return (
-    <main className="min-h-dvh bg-slate-100 px-6 py-10">
-      <div className="mx-auto mb-8 max-w-3xl">
-        <Link
-          href="/"
-          className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 transition-colors hover:text-slate-900"
-        >
-          PitchPilot
-        </Link>
-      </div>
-      <StatusPoller requestId={requestId} />
-    </main>
+    <div className="flex min-h-dvh flex-col bg-page-bg">
+      <BriefingNav />
+      <main className="flex-1 px-6 py-8">
+        <div className="mx-auto w-full max-w-[640px]">
+          <StatusPoller requestId={requestId} companyName={companyName} />
+        </div>
+      </main>
+    </div>
   );
 }
